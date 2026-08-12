@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>旅程记录 · TRAVEL LOG 2020—2026</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12181C;
+    --bg-elev:#1B232A;
+    --bg-elev-2:#232D34;
+    --text:#ECE6D8;
+    --text-soft:#8FA0A3;
+    --line:rgba(236,230,216,0.10);
+    --accent:#E2896D;   /* coral - 主强调色 */
+    --accent-2:#D4AF6A; /* 暖金 - 数字/计数 */
+    --cn:#E2896D;
+    --gr:#CBB279;
+    --jk:#8AA6C2;
+    --sea:#7FB39B;
+    --oc:#B98BC9;
+    --eg:#B08256;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;}
+  ::selection{background:var(--accent);color:var(--bg);}
+
+  #app{display:flex;flex-direction:column;height:100vh;}
+
+  header{
+    padding:24px 30px 0;
+    background:var(--bg);
+    border-bottom:1px solid var(--line);
+    flex:0 0 auto;
+  }
+  .title-row{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;}
+  h1{
+    font-family:'Fraunces',serif;
+    font-weight:700;
+    font-style:italic;
+    font-size:clamp(24px,3.2vw,34px);
+    margin:0;
+    letter-spacing:0.3px;
+    color:var(--text);
+  }
+  .subtitle{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11.5px;
+    letter-spacing:2.5px;
+    color:var(--accent-2);
+    text-transform:uppercase;
+  }
+  .stats{margin-top:16px;display:flex;gap:30px;flex-wrap:wrap;}
+  .stat{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--text-soft);letter-spacing:.5px;}
+  .stat b{
+    display:block;
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:24px;
+    color:var(--text);
+    font-style:normal;
+    line-height:1.3;
+  }
+
+  .toolbar{
+    margin-top:16px;
+    display:flex;
+    align-items:center;
+    gap:18px;
+    flex-wrap:wrap;
+    padding-bottom:14px;
+  }
+  #search-box{
+    display:flex;align-items:center;
+    min-width:240px;
+    border:1px solid var(--line);
+    border-radius:20px;
+    background:var(--bg-elev);
+  }
+  #search-box input{
+    flex:1;border:none;background:transparent;
+    padding:8px 6px 8px 16px;
+    font-family:'Inter',sans-serif;font-size:13px;color:var(--text);outline:none;
+  }
+  #search-box input::placeholder{color:var(--text-soft);}
+  #search-clear{padding:0 14px;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text-soft);cursor:pointer;}
+
+  .legend{display:flex;gap:16px;flex-wrap:wrap;}
+  .legend-item{display:flex;align-items:center;gap:6px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--text-soft);}
+  .legend-pin{width:9px;height:9px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:inline-block;}
+
+  main{flex:1 1 auto;display:flex;min-height:0;}
+  #sidebar{width:300px;flex:0 0 300px;overflow-y:auto;border-right:1px solid var(--line);background:var(--bg);}
+  #map{flex:1 1 auto;background:var(--bg);}
+  /* 用滤镜把标准 OSM 瓦片反相成暗色地图，避免依赖被墙的暗色瓦片服务 */
+  .leaflet-tile-pane{
+    filter:invert(92%) hue-rotate(180deg) brightness(94%) contrast(88%) saturate(55%);
+  }
+
+  .year-section{border-bottom:1px solid var(--line);}
+  .year-head{
+    position:sticky;top:0;
+    background:var(--bg-elev);
+    padding:9px 18px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:11.5px;font-weight:700;letter-spacing:1px;
+    color:var(--accent-2);
+    display:flex;justify-content:space-between;
+    border-bottom:1px solid var(--line);
+    z-index:5;
+  }
+  .trip-item{
+    padding:10px 18px;display:flex;align-items:center;gap:11px;cursor:pointer;
+    border-bottom:1px solid var(--line);
+    transition:background .15s;
+  }
+  .trip-item:hover{background:var(--bg-elev);}
+  .trip-item .pin-dot{width:9px;height:9px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);flex:0 0 auto;}
+  .trip-item .txt{flex:1;min-width:0;}
+  .trip-item .name{font-size:13.5px;font-weight:500;color:var(--text);}
+  .trip-item .region{font-size:10.5px;color:var(--text-soft);font-family:'JetBrains Mono',monospace;margin-top:1px;}
+  .trip-item.hide{display:none;}
+
+  #timeline{
+    flex:0 0 auto;
+    display:flex;align-items:stretch;gap:2px;
+    background:var(--bg-elev);
+    border-top:1px solid var(--line);
+    overflow-x:auto;
+    padding:0 6px;
+  }
+  .tl-btn{
+    font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--text-soft);
+    background:transparent;border:none;border-top:2px solid transparent;
+    padding:12px 16px 10px;cursor:pointer;white-space:nowrap;flex:0 0 auto;
+    transition:color .15s, border-color .15s;
+  }
+  .tl-btn:hover{color:var(--text);}
+  .tl-btn.active{color:var(--accent);border-top-color:var(--accent);font-weight:700;}
+  .tl-btn .count{opacity:.6;font-size:10px;margin-left:4px;}
+
+  /* ---- 城市图钉（Google Maps 风格水滴） ---- */
+  .pin{
+    width:22px;height:22px;border-radius:50% 50% 50% 0;
+    transform:rotate(-45deg);
+    box-shadow:0 3px 8px rgba(0,0,0,.55);
+    position:relative;
+    border:2px solid var(--bg);
+  }
+  .pin::after{
+    content:"";position:absolute;width:7px;height:7px;border-radius:50%;
+    background:var(--bg);top:50%;left:50%;transform:translate(-50%,-50%);
+  }
+  .pin-repeat{box-shadow:0 0 0 3px rgba(212,175,106,.55), 0 3px 8px rgba(0,0,0,.55);}
+  .pin-cn{background:var(--cn);} .pin-gr{background:var(--gr);} .pin-jk{background:var(--jk);}
+  .pin-sea{background:var(--sea);} .pin-oc{background:var(--oc);} .pin-eg{background:var(--eg);}
+
+  /* ---- 国家聚合徽标 ---- */
+  .cluster-wrap{width:96px;display:flex;flex-direction:column;align-items:center;cursor:pointer;}
+  .cluster-badge{
+    width:42px;height:42px;border-radius:50%;
+    background:var(--bg-elev-2);border:2px solid var(--accent);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Fraunces',serif;font-weight:700;font-size:16px;color:var(--text);
+    box-shadow:0 6px 18px rgba(0,0,0,.55);
+    transition:transform .15s;
+  }
+  .cluster-wrap:hover .cluster-badge{transform:scale(1.08);}
+  .cluster-label{
+    margin-top:5px;font-family:'JetBrains Mono',monospace;font-size:9.5px;letter-spacing:.5px;
+    color:var(--accent-2);text-transform:uppercase;
+    background:rgba(18,24,28,0.88);padding:2px 8px;border-radius:9px;white-space:nowrap;
+    border:1px solid var(--line);
+  }
+
+  .leaflet-popup-content-wrapper{background:var(--bg-elev-2);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:6px;color:var(--text);}
+  .leaflet-popup-tip{background:var(--bg-elev-2);}
+  .leaflet-popup-content{margin:12px 14px;}
+  .popup-title{font-family:'Fraunces',serif;font-weight:700;font-size:16px;margin-bottom:3px;}
+  .popup-sub{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--text-soft);margin-bottom:7px;letter-spacing:.5px;}
+  .popup-years{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--accent-2);border-top:1px solid var(--line);padding-top:6px;}
+  .leaflet-container a.leaflet-popup-close-button{color:var(--text-soft);}
+  .leaflet-control-zoom a{background:var(--bg-elev);color:var(--text);border-color:var(--line) !important;}
+  .leaflet-control-zoom a:hover{background:var(--bg-elev-2);}
+  .leaflet-control-attribution{background:rgba(18,24,28,0.75) !important;color:var(--text-soft) !important;}
+  .leaflet-control-attribution a{color:var(--accent-2) !important;}
+
+  @media (max-width:760px){
+    main{flex-direction:column;}
+    #sidebar{width:100%;flex:0 0 auto;max-height:32vh;border-right:none;border-bottom:1px solid var(--line);order:2;}
+    #map{flex:0 0 42vh;order:1;}
+    #timeline{order:3;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="title-row">
+      <h1>旅程记录</h1>
+      <span class="subtitle">Travel Log · 2020 — 2026</span>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="toolbar">
+      <div id="search-box">
+        <input id="search" type="text" placeholder="搜索地名 · 省份 · 国家…">
+        <span id="search-clear">清除 ✕</span>
+      </div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </header>
+
+  <main>
+    <div id="sidebar"></div>
+    <div id="map"></div>
+  </main>
+
+  <div id="timeline"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+/* ============ 数据：每一段旅程 ============ */
+const TRIPS = [
+  {y:2020,country:'中国',region:'浙江',name:'嵊泗列岛',lat:30.7256,lng:122.4551,g:'cn'},
+  {y:2020,country:'中国',region:'江苏',name:'扬州',lat:32.3947,lng:119.4143,g:'cn'},
+
+  {y:2021,country:'中国',region:'江苏',name:'无锡',lat:31.5900,lng:120.3020,g:'cn'},
+  {y:2021,country:'中国',region:'福建',name:'厦门',lat:24.4798,lng:118.0894,g:'cn'},
+  {y:2021,country:'中国',region:'福建',name:'漳州',lat:24.5133,lng:117.6470,g:'cn'},
+  {y:2021,country:'中国',region:'山东',name:'青岛',lat:36.0671,lng:120.3826,g:'cn'},
+  {y:2021,country:'中国',region:'江西',name:'景德镇',lat:29.2685,lng:117.1786,g:'cn'},
+
+  {y:2022,country:'中国',region:'云南',name:'丽江',lat:26.8721,lng:100.2299,g:'cn'},
+  {y:2022,country:'中国',region:'云南',name:'大理',lat:25.6065,lng:100.2679,g:'cn'},
+  {y:2022,country:'中国',region:'云南·迪庆',name:'香格里拉',lat:27.8300,lng:99.7000,g:'cn'},
+  {y:2022,country:'中国',region:'浙江',name:'杭州·临平',lat:30.4183,lng:120.2967,g:'cn'},
+  {y:2022,country:'中国',region:'浙江',name:'绍兴·诸暨',lat:29.7141,lng:120.2385,g:'cn'},
+  {y:2022,country:'中国',region:'湖南',name:'长沙',lat:28.2282,lng:112.9388,g:'cn'},
+  {y:2022,country:'中国',region:'',name:'重庆',lat:29.5630,lng:106.5516,g:'cn'},
+  {y:2022,country:'中国',region:'',name:'香港',lat:22.3193,lng:114.1694,g:'gr'},
+  {y:2022,country:'日本',region:'',name:'东京',lat:35.6762,lng:139.6503,g:'jk'},
+  {y:2022,country:'日本',region:'山梨县',name:'富士山',lat:35.3606,lng:138.7274,g:'jk'},
+  {y:2022,country:'日本',region:'',name:'京都',lat:35.0116,lng:135.7681,g:'jk'},
+  {y:2022,country:'日本',region:'',name:'大阪',lat:34.6937,lng:135.5023,g:'jk'},
+  {y:2022,country:'日本',region:'',name:'奈良',lat:34.6851,lng:135.8048,g:'jk'},
+  {y:2022,country:'泰国',region:'',name:'曼谷',lat:13.7563,lng:100.5018,g:'sea'},
+  {y:2022,country:'泰国',region:'',name:'芭提雅',lat:12.9236,lng:100.8825,g:'sea'},
+  {y:2022,country:'泰国',region:'',name:'普吉岛',lat:7.8804,lng:98.3923,g:'sea'},
+
+  {y:2023,country:'中国',region:'江苏',name:'苏州',lat:31.2989,lng:120.5853,g:'cn'},
+  {y:2023,country:'新加坡',region:'',name:'新加坡',lat:1.3521,lng:103.8198,g:'sea'},
+  {y:2023,country:'马来西亚',region:'',name:'吉隆坡',lat:3.1390,lng:101.6869,g:'sea'},
+  {y:2023,country:'中国',region:'',name:'澳门',lat:22.1987,lng:113.5439,g:'gr'},
+  {y:2023,country:'中国',region:'广东',name:'深圳',lat:22.5431,lng:114.0579,g:'cn'},
+  {y:2023,country:'中国',region:'湖北',name:'武汉',lat:30.5928,lng:114.3055,g:'cn'},
+  {y:2023,country:'中国',region:'广东',name:'佛山·顺德',lat:22.8055,lng:113.2732,g:'cn'},
+  {y:2023,country:'中国',region:'浙江',name:'杭州',lat:30.2741,lng:120.1551,g:'cn'},
+  {y:2023,country:'中国',region:'广东',name:'广州',lat:23.1291,lng:113.2644,g:'cn'},
+  {y:2023,country:'台湾',region:'',name:'台北',lat:25.0330,lng:121.5654,g:'gr'},
+  {y:2023,country:'台湾',region:'新北',name:'十分·九份',lat:25.1097,lng:121.8447,g:'gr'},
+  {y:2023,country:'台湾',region:'',name:'台中',lat:24.1477,lng:120.6736,g:'gr'},
+
+  {y:2024,country:'新加坡',region:'',name:'新加坡',lat:1.3521,lng:103.8198,g:'sea'},
+  {y:2024,country:'韩国',region:'',name:'济州岛',lat:33.4996,lng:126.5312,g:'jk'},
+  {y:2024,country:'中国',region:'四川',name:'成都',lat:30.5728,lng:104.0668,g:'cn'},
+  {y:2024,country:'中国',region:'四川',name:'甘孜',lat:31.6229,lng:100.0003,g:'cn'},
+  {y:2024,country:'中国',region:'四川',name:'阿坝',lat:32.9038,lng:101.7071,g:'cn'},
+  {y:2024,country:'台湾',region:'',name:'高雄',lat:22.6273,lng:120.3014,g:'gr'},
+  {y:2024,country:'台湾',region:'屏东',name:'恒春',lat:22.0042,lng:120.7444,g:'gr'},
+  {y:2024,country:'台湾',region:'屏东',name:'垦丁',lat:21.9469,lng:120.7961,g:'gr'},
+  {y:2024,country:'台湾',region:'',name:'台南',lat:22.9997,lng:120.2270,g:'gr'},
+  {y:2024,country:'中国',region:'广西',name:'桂林·阳朔',lat:24.7778,lng:110.4977,g:'cn'},
+  {y:2024,country:'中国',region:'广东',name:'惠州·惠阳',lat:23.2767,lng:114.4508,g:'cn'},
+  {y:2024,country:'中国',region:'广东',name:'佛山·禅城',lat:23.0093,lng:113.1216,g:'cn'},
+  {y:2024,country:'中国',region:'广东',name:'广州·清远',lat:23.6820,lng:113.0508,g:'cn'},
+  {y:2024,country:'中国',region:'江苏',name:'苏州·同里',lat:31.1590,lng:120.7250,g:'cn'},
+  {y:2024,country:'泰国',region:'',name:'清迈',lat:18.7883,lng:98.9853,g:'sea'},
+  {y:2024,country:'埃及',region:'',name:'开罗',lat:30.0444,lng:31.2357,g:'eg'},
+  {y:2024,country:'埃及',region:'',name:'吉萨',lat:29.9773,lng:31.1325,g:'eg'},
+  {y:2024,country:'埃及',region:'',name:'赫尔格达',lat:27.2579,lng:33.8116,g:'eg'},
+  {y:2024,country:'埃及',region:'',name:'卢克索',lat:25.6872,lng:32.6396,g:'eg'},
+
+  {y:2025,country:'中国',region:'福建',name:'厦门',lat:24.4798,lng:118.0894,g:'cn'},
+  {y:2025,country:'澳洲',region:'',name:'墨尔本',lat:-37.8136,lng:144.9631,g:'oc'},
+  {y:2025,country:'澳洲',region:'',name:'悉尼',lat:-33.8688,lng:151.2093,g:'oc'},
+  {y:2025,country:'澳洲',region:'',name:'卧龙岗',lat:-34.4278,lng:150.8931,g:'oc'},
+  {y:2025,country:'泰国',region:'',name:'曼谷',lat:13.7563,lng:100.5018,g:'sea'},
+  {y:2025,country:'中国',region:'广东',name:'江门',lat:22.5789,lng:113.0815,g:'cn'},
+  {y:2025,country:'中国',region:'广东',name:'广州',lat:23.1291,lng:113.2644,g:'cn'},
+  {y:2025,country:'越南',region:'',name:'岘港',lat:16.0544,lng:108.2022,g:'sea'},
+  {y:2025,country:'越南',region:'',name:'会安',lat:15.8801,lng:108.3380,g:'sea'},
+  {y:2025,country:'印尼',region:'',name:'泗水',lat:-7.2575,lng:112.7521,g:'sea'},
+  {y:2025,country:'印尼',region:'',name:'巴厘岛',lat:-8.5069,lng:115.2625,g:'sea'},
+  {y:2025,country:'中国',region:'浙江',name:'湖州·南浔',lat:30.8564,lng:120.4975,g:'cn'},
+  {y:2025,country:'中国',region:'浙江',name:'桐乡·乌镇',lat:30.7461,lng:120.4869,g:'cn'},
+  {y:2025,country:'马来西亚',region:'',name:'槟城',lat:5.4141,lng:100.3288,g:'sea'},
+  {y:2025,country:'中国',region:'福建',name:'泉州',lat:24.8741,lng:118.6757,g:'cn'},
+  {y:2025,country:'中国',region:'福建',name:'漳州',lat:24.5133,lng:117.6470,g:'cn'},
+
+  {y:2026,country:'马来西亚',region:'',name:'吉隆坡',lat:3.1390,lng:101.6869,g:'sea'},
+  {y:2026,country:'马来西亚',region:'',name:'马六甲',lat:2.1896,lng:102.2501,g:'sea'},
+  {y:2026,country:'印尼',region:'弗洛勒斯',name:'拉布安巴乔',lat:-8.4649,lng:119.8895,g:'sea'},
+  {y:2026,country:'印尼',region:'',name:'科莫多',lat:-8.5455,lng:119.4897,g:'sea'},
+  {y:2026,country:'马来西亚',region:'沙巴',name:'亚庇',lat:5.9804,lng:116.0735,g:'sea'},
+  {y:2026,country:'中国',region:'广东',name:'广州',lat:23.1291,lng:113.2644,g:'cn'},
+  {y:2026,country:'中国',region:'广东',name:'梅州',lat:24.2886,lng:116.1223,g:'cn'},
+  {y:2026,country:'中国',region:'贵州',name:'凯里',lat:26.5666,lng:107.9822,g:'cn'},
+  {y:2026,country:'中国',region:'广东',name:'肇庆',lat:23.0470,lng:112.4653,g:'cn'},
+  {y:2026,country:'中国',region:'广东',name:'中山',lat:22.5150,lng:113.3927,g:'cn'},
+];
+
+const GROUP_LABEL = {cn:'中国内地', gr:'港澳台', jk:'日本 · 韩国', sea:'东南亚', oc:'大洋洲', eg:'埃及'};
+const YEARS = [...new Set(TRIPS.map(t=>t.y))].sort();
+const CLUSTER_ZOOM = 5; // 低于该缩放级别按国家聚合，达到/超过则展开城市
+
+/* ============ 派生：按坐标合并出城市图钉 ============ */
+const markerMap = new Map();
+TRIPS.forEach(t=>{
+  const key = t.lat.toFixed(3)+','+t.lng.toFixed(3);
+  if(!markerMap.has(key)) markerMap.set(key, {lat:t.lat,lng:t.lng,g:t.g,name:t.name,country:t.country,region:t.region,years:[]});
+  markerMap.get(key).years.push(t.y);
+});
+const PLACES = [...markerMap.values()];
+
+/* ============ 派生：按国家聚合 ============ */
+const countryMap = new Map();
+PLACES.forEach(p=>{
+  if(!countryMap.has(p.country)) countryMap.set(p.country, {country:p.country, places:[]});
+  countryMap.get(p.country).places.push(p);
+});
+const COUNTRIES = [...countryMap.values()].map(c=>{
+  const lat = c.places.reduce((s,p)=>s+p.lat,0)/c.places.length;
+  const lng = c.places.reduce((s,p)=>s+p.lng,0)/c.places.length;
+  const bounds = L.latLngBounds(c.places.map(p=>[p.lat,p.lng]));
+  return {...c, lat, lng, bounds, placeCount:c.places.length}; // 徽标数字 = 去过的不同地点数，不是旅程次数
+});
+
+/* ============ 头部统计 & 图例 ============ */
+document.getElementById('stats').innerHTML = `
+  <div class="stat"><b>${TRIPS.length}</b>段旅程</div>
+  <div class="stat"><b>${PLACES.length}</b>个地点</div>
+  <div class="stat"><b>${COUNTRIES.length}</b>个国家/地区</div>
+  <div class="stat"><b>${YEARS.length}</b>年跨度</div>
+`;
+document.getElementById('legend').innerHTML = Object.entries(GROUP_LABEL).map(([g,label])=>
+  `<span class="legend-item"><span class="legend-pin" style="background:var(--${g})"></span>${label}</span>`
+).join('');
+
+/* ============ 地图 ============ */
+const map = L.map('map', {zoomControl:true, worldCopyJump:true}).setView([16,105], 3);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  maxZoom: 19,
+  attribution: '&copy; OpenStreetMap contributors'
+}).addTo(map);
+
+/* ---- 城市图钉 ---- */
+function pinIcon(place){
+  const repeat = place.years.length > 1 ? ' pin-repeat' : '';
+  return L.divIcon({
+    className:'',
+    html:`<div class="pin pin-${place.g}${repeat}"></div>`,
+    iconSize:[22,22],
+    iconAnchor:[11,22],
+    popupAnchor:[0,-20]
+  });
+}
+const placeLayer = L.layerGroup();
+PLACES.forEach(p=>{
+  const marker = L.marker([p.lat,p.lng], {icon:pinIcon(p)});
+  const sub = [p.region, p.country].filter(Boolean).join(' · ');
+  marker.bindPopup(`
+    <div class="popup-title">${p.name}</div>
+    <div class="popup-sub">${sub}</div>
+    <div class="popup-years">${p.years.slice().sort().join(' · ')}</div>
+  `);
+  marker._place = p;
+  marker.addTo(placeLayer);
+});
+
+/* ---- 国家聚合徽标 ---- */
+function clusterIcon(c){
+  return L.divIcon({
+    className:'',
+    html:`<div class="cluster-wrap"><div class="cluster-badge">${c.placeCount}</div><div class="cluster-label">${c.country}</div></div>`,
+    iconSize:[96,66],
+    iconAnchor:[48,22]
+  });
+}
+const clusterLayer = L.layerGroup();
+COUNTRIES.forEach(c=>{
+  const marker = L.marker([c.lat,c.lng], {icon:clusterIcon(c)});
+  marker.on('click', ()=>{
+    map.flyToBounds(c.bounds, {padding:[70,70], maxZoom:8, duration:0.7});
+  });
+  marker._country = c;
+  marker.addTo(clusterLayer);
+});
+
+/* ============ 侧边栏 ============ */
+const sidebar = document.getElementById('sidebar');
+const yearsDesc = [...YEARS].sort((a,b)=>b-a);
+const rowsByKey = new Map(); // lat,lng -> [row elements]
+
+yearsDesc.forEach(y=>{
+  const items = TRIPS.filter(t=>t.y===y);
+  const section = document.createElement('div');
+  section.className = 'year-section';
+  section.dataset.year = y;
+  section.innerHTML = `<div class="year-head"><span>${y}</span><span>${items.length} 段</span></div>`;
+  items.forEach(t=>{
+    const row = document.createElement('div');
+    row.className = 'trip-item';
+    row.dataset.year = t.y;
+    row.dataset.text = (t.name+t.region+t.country).toLowerCase();
+    row.innerHTML = `<span class="pin-dot" style="background:var(--${t.g})"></span>
+      <span class="txt">
+        <div class="name">${t.name}</div>
+        <div class="region">${[t.region,t.country].filter(Boolean).join(' · ')}</div>
+      </span>`;
+    row.addEventListener('click', ()=>{
+      map.flyTo([t.lat, t.lng], 8, {duration:0.7});
+      setTimeout(()=>{
+        const key = t.lat.toFixed(3)+','+t.lng.toFixed(3);
+        const m = placeLayer.getLayers().find(l=>(l._place.lat.toFixed(3)+','+l._place.lng.toFixed(3))===key);
+        if(m) m.openPopup();
+      }, 750);
+    });
+    section.appendChild(row);
+  });
+  sidebar.appendChild(section);
+});
+
+/* ============ 时间轴 ============ */
+const timeline = document.getElementById('timeline');
+let activeYear = 'all';
+
+function renderTimeline(){
+  timeline.innerHTML = '';
+  const allBtn = document.createElement('button');
+  allBtn.className = 'tl-btn' + (activeYear==='all' ? ' active' : '');
+  allBtn.innerHTML = `全部 <span class="count">${TRIPS.length}</span>`;
+  allBtn.onclick = ()=>setYear('all');
+  timeline.appendChild(allBtn);
+
+  yearsDesc.slice().sort((a,b)=>a-b).forEach(y=>{
+    const count = TRIPS.filter(t=>t.y===y).length;
+    const btn = document.createElement('button');
+    btn.className = 'tl-btn' + (activeYear===y ? ' active' : '');
+    btn.innerHTML = `${y} <span class="count">${count}</span>`;
+    btn.onclick = ()=>setYear(y);
+    timeline.appendChild(btn);
+  });
+}
+
+function setYear(y){
+  activeYear = y;
+  renderTimeline();
+  applyFilters();
+  if(y!=='all'){
+    const sec = sidebar.querySelector(`.year-section[data-year="${y}"]`);
+    if(sec) sec.scrollIntoView({behavior:'smooth', block:'start'});
+  }
+}
+renderTimeline();
+
+/* ============ 搜索 + 组合过滤 ============ */
+const searchInput = document.getElementById('search');
+const searchClear = document.getElementById('search-clear');
+
+function applyFilters(){
+  const q = searchInput.value.trim().toLowerCase();
+
+  document.querySelectorAll('.trip-item').forEach(row=>{
+    const yearMatch = activeYear==='all' || String(row.dataset.year)===String(activeYear);
+    const textMatch = !q || row.dataset.text.includes(q);
+    row.classList.toggle('hide', !(yearMatch && textMatch));
+  });
+  document.querySelectorAll('.year-section').forEach(sec=>{
+    const visible = sec.querySelectorAll('.trip-item:not(.hide)').length;
+    sec.style.display = visible ? '' : 'none';
+  });
+
+  placeLayer.eachLayer(marker=>{
+    const p = marker._place;
+    const yearMatch = activeYear==='all' || p.years.includes(Number(activeYear));
+    const text = (p.name+p.region+p.country).toLowerCase();
+    const textMatch = !q || text.includes(q);
+    const el = marker.getElement();
+    if(el) el.style.opacity = (yearMatch && textMatch) ? '1' : '0.18';
+  });
+
+  clusterLayer.eachLayer(marker=>{
+    const c = marker._country;
+    // 该国家在当前筛选条件下，去过的“不同地点”数量（而不是旅程次数）
+    const filteredPlaces = c.places.filter(p=>{
+      const yearMatch = activeYear==='all' || p.years.includes(Number(activeYear));
+      const text = (p.name+p.region+p.country).toLowerCase();
+      const textMatch = !q || text.includes(q);
+      return yearMatch && textMatch;
+    });
+    const el = marker.getElement();
+    if(el){
+      const badge = el.querySelector('.cluster-badge');
+      if(badge) badge.textContent = filteredPlaces.length;
+      el.style.opacity = filteredPlaces.length>0 ? '1' : '0.18';
+    }
+  });
+}
+
+searchInput.addEventListener('input', applyFilters);
+searchClear.addEventListener('click', ()=>{ searchInput.value=''; applyFilters(); });
+
+/* ============ 依缩放级别切换聚合/展开（放在最后，确保上面用到的 DOM/变量都已就绪） ============ */
+function updateZoomLayer(){
+  const z = map.getZoom();
+  if(z < CLUSTER_ZOOM){
+    if(map.hasLayer(placeLayer)) map.removeLayer(placeLayer);
+    if(!map.hasLayer(clusterLayer)) map.addLayer(clusterLayer);
+  } else {
+    if(map.hasLayer(clusterLayer)) map.removeLayer(clusterLayer);
+    if(!map.hasLayer(placeLayer)) map.addLayer(placeLayer);
+  }
+  applyFilters();
+}
+map.on('zoomend', updateZoomLayer);
+updateZoomLayer();
+</script>
+</body>
+</html>
