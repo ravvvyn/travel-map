@@ -317,7 +317,7 @@ let TRIPS = [
   {y:2022,country:'中国',region:'浙江',name:'绍兴·诸暨',lat:29.7141,lng:120.2385,g:'cn'},
   {y:2022,country:'中国',region:'湖南',name:'长沙',lat:28.2282,lng:112.9388,g:'cn'},
   {y:2022,country:'中国',region:'重庆',name:'重庆',lat:29.5630,lng:106.5516,g:'cn'},
-  {y:2022,country:'中国',region:'',name:'香港',lat:22.3193,lng:114.1694,g:'gr'},
+  {y:2022,country:'香港',iso:'HKG',region:'',name:'香港',lat:22.3193,lng:114.1694,g:'gr'},
   {y:2022,country:'日本',region:'',name:'东京',lat:35.6762,lng:139.6503,g:'jk'},
   {y:2022,country:'日本',region:'山梨县',name:'富士山',lat:35.3606,lng:138.7274,g:'jk'},
   {y:2022,country:'日本',region:'',name:'京都',lat:35.0116,lng:135.7681,g:'jk'},
@@ -330,7 +330,7 @@ let TRIPS = [
   {y:2023,country:'中国',region:'江苏',name:'苏州',lat:31.2989,lng:120.5853,g:'cn'},
   {y:2023,country:'新加坡',region:'',name:'新加坡',lat:1.3521,lng:103.8198,g:'sea'},
   {y:2023,country:'马来西亚',region:'',name:'吉隆坡',lat:3.1390,lng:101.6869,g:'sea'},
-  {y:2023,country:'中国',region:'',name:'澳门',lat:22.1987,lng:113.5439,g:'gr'},
+  {y:2023,country:'澳门',iso:'MAC',region:'',name:'澳门',lat:22.1987,lng:113.5439,g:'gr'},
   {y:2023,country:'中国',region:'广东',name:'深圳',lat:22.5431,lng:114.0579,g:'cn'},
   {y:2023,country:'中国',region:'湖北',name:'武汉',lat:30.5928,lng:114.3055,g:'cn'},
   {y:2023,country:'中国',region:'广东',name:'佛山·顺德',lat:22.8055,lng:113.2732,g:'cn'},
@@ -564,7 +564,7 @@ function buildSidebar(){
       const row=document.createElement('div');
       row.className='trip-item'; row.dataset.year=t.y;
       row.dataset.text=(t.name+t.region+t.country).toLowerCase();
-      const label=[t.country,t.region,t.name].filter(Boolean).join(' - ');
+      const label=[t.country,t.region,t.name].filter(Boolean).filter((v,i,a)=>i===0||v!==a[i-1]).join(' - ');
       row.innerHTML=`<span class="pin-dot" style="background:var(--${t.g})"></span><span class="txt"><span class="name">${label}</span></span>`;
       const pinEl=()=>{const key=t.lat.toFixed(3)+','+t.lng.toFixed(3);const m=placeLayer.getLayers().find(l=>(l._place.lat.toFixed(3)+','+l._place.lng.toFixed(3))===key);const el=m&&m.getElement();return el&&el.querySelector('.pin');};
       row.addEventListener('mouseenter',()=>{const el=pinEl();if(el)el.classList.add('pin-hover');});
@@ -724,7 +724,7 @@ function renderAll(){
 
   function msg(t){$('ed-msg').textContent=t;}
   function saveLocal(){
-    try{localStorage.setItem('travel-map-data-v2',JSON.stringify({title:MAP_TITLE,trips:TRIPS,home:HOME}));}catch(e){}
+    try{localStorage.setItem('travel-map-data-v3',JSON.stringify({title:MAP_TITLE,trips:TRIPS,home:HOME}));}catch(e){}
   }
   function applyData(data,announce){
     if(!data||!Array.isArray(data.trips))return false;
@@ -744,7 +744,7 @@ function renderAll(){
       }catch(e){}
     }
     try{
-      const saved=localStorage.getItem('travel-map-data-v2');
+      const saved=localStorage.getItem('travel-map-data-v3');
       if(saved)applyData(JSON.parse(saved));
     }catch(e){}
   })();
