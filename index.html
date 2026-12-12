@@ -255,7 +255,7 @@
       <div id="sidebar-list"></div>
       <div id="editor">
         <h2>做我的地图</h2>
-        <p class="hint">填写你去过的地方，地图会实时生成。改动自动保存在这台设备的浏览器里；想分享给别人，用下面的分享链接或下载专属地图文件。</p>
+        <p class="hint">填写你去过的地方，地图会实时生成。改动自动保存在这台设备的浏览器里；改完下载专属地图文件，替换到你自己的 GitHub 仓库里发布。</p>
         <label>地图标题</label>
         <input type="text" id="ed-title" placeholder="例如：小明的 Travel Log">
         <label>城市 / 地点名</label>
@@ -270,7 +270,6 @@
         <button class="btn primary" id="ed-add" type="button">添加这个地点</button>
         <button class="btn" id="ed-blank" type="button">从空白开始（清空全部）</button>
         <button class="btn" id="ed-reset" type="button">恢复 Ravyn 的示例数据</button>
-        <button class="btn primary" id="ed-share" type="button">生成分享链接并复制</button>
         <button class="btn" id="ed-download" type="button">下载我的专属地图（HTML 文件）</button>
         <button class="btn" id="ed-export" type="button">导出数据（JSON）</button>
         <label>导入数据（JSON）</label>
@@ -760,13 +759,6 @@ function renderAll(){
     if(!confirm('恢复 Ravyn 的示例数据？你当前的数据会被覆盖。'))return;
     applyData({title:DEFAULT_TITLE,trips:JSON.parse(JSON.stringify(DEFAULT_TRIPS))},'已恢复示例数据。');
   });
-  $('ed-share').addEventListener('click',async()=>{
-    const json=JSON.stringify({title:MAP_TITLE,trips:TRIPS});
-    const b64=btoa(unescape(encodeURIComponent(json))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-    const url=location.origin+location.pathname+'#d='+b64;
-    try{await navigator.clipboard.writeText(url);msg('分享链接已复制，发给朋友打开就是你的地图。');}
-    catch(e){prompt('复制这个分享链接：',url);}
-  });
   $('ed-download').addEventListener('click',async()=>{
     msg('正在生成你的专属地图文件…');
     try{
@@ -778,7 +770,7 @@ function renderAll(){
       a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
       a.download='my-travel-map.html';a.click();
       msg('已下载 my-travel-map.html，双击打开就是你的地图，也可以发给朋友。');
-    }catch(e){msg('生成失败，可以改用分享链接或导出 JSON。');}
+    }catch(e){msg('生成失败，可以改用导出 JSON。');}
   });
   $('ed-export').addEventListener('click',()=>{
     const a=document.createElement('a');
