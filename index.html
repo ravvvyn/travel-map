@@ -563,23 +563,25 @@ map.getPane('basePane').style.zIndex = 250;
 map.getPane('basePane').style.pointerEvents = 'none';
 const VISITED_ISO = {'中国':'CHN','台湾':'TWN','日本':'JPN','韩国':'KOR','泰国':'THA','马来西亚':'MYS','越南':'VNM','印尼':'IDN','埃及':'EGY','澳洲':'AUS','新西兰':'NZL'};
 const visitedIds = new Set(COUNTRIES.map(c=>VISITED_ISO[c.country]).filter(Boolean));
+/* 矢量轮廓只作兜底：详细底图瓦片加载成功后自动隐藏，不再给国家强行上色 */
 function baseStyle(f){
-  const show = map.getZoom() < 6; // 放大后隐藏粗轮廓填充，只看详细底图
   return visitedIds.has(f.id)
-    ? {color:'#C9A96A', weight:1, opacity:show?1:0, fillColor:'#EAD2B0', fillOpacity:show?1:0}
-    : {color:'#DDD8CC', weight:0.8, opacity:show?1:0, fillColor:'#F2EEE4', fillOpacity:show?1:0};
+    ? {color:'#C9A96A', weight:1, fillColor:'#EAD2B0', fillOpacity:1}
+    : {color:'#DDD8CC', weight:0.8, fillColor:'#F2EEE4', fillOpacity:1};
 }
 const baseGeoLayer = L.geoJSON(WORLD_GEOJSON, {
   pane:'basePane', style: baseStyle, interactive:false
 }).addTo(map);
-map.on('zoomend', ()=>baseGeoLayer.setStyle(baseStyle));
 map.attributionControl.addAttribution('Map data: Natural Earth');
 /* 详细底图用 Esri 浅灰画布：国内一般能访问，且贴合白底 UI；
    加载不了时下面的矢量底图兜底。坐标为 WGS84，图钉不偏移。 */
-L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+const baseTiles = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
   maxZoom: 16,
   attribution: 'Esri, HERE, Garmin, OpenStreetMap contributors'
 }).addTo(map);
+baseTiles.on('tileload', ()=>{
+  if(map.hasLayer(baseGeoLayer)) map.removeLayer(baseGeoLayer);
+});
 L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}', {
   maxZoom: 16
 }).addTo(map);
