@@ -991,7 +991,6 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
     /* 标题区 */
     ctx.textBaseline='alphabetic'; ctx.textAlign='left';
     ctx.fillStyle=SOFT; ctx.font=`500 20px ${SANS}`; setTracking(7);
-    ctx.fillText(china?'TRAVEL LOG · CHINA':'TRAVEL LOG',MX,112);
     ctx.textAlign='right'; setTracking(3);
     ctx.fillText(yearLabel,W-MX,112);
     ctx.textAlign='left'; setTracking(0);
@@ -1085,7 +1084,6 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
     ctx.fillStyle='#FFFFFF';
     ctx.fillText(posterSlogan,fx+8,sy+38);
     ctx.fillStyle=BLACK; ctx.font=`500 19px ${SANS}`; setTracking(3); ctx.textAlign='right';
-    ctx.fillText(china?'TRAVEL LOG · CHINA':'TRAVEL LOG',fx+fw,sy+36);
     setTracking(0); ctx.textAlign='left';
     ctx.fillStyle='#FFFFFF';
     ctx.font=`800 96px Poppins,${SANS}`;
@@ -1222,7 +1220,6 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
     /* 标题区 */
     ctx.fillStyle=INK; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
     ctx.font=`600 21px ${SANS}`; setTracking(6);
-    ctx.fillText(china?'TRAVEL LOG · CHINA':'TRAVEL LOG',84,112);
     ctx.textAlign='right'; setTracking(3);
     ctx.fillText(yearLabel,W-84,112);
     ctx.textAlign='left'; setTracking(0);
@@ -1288,7 +1285,6 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
     /* 标题区 */
     ctx.fillStyle=SOFT; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
     ctx.font=`500 20px ${SANS}`; setTracking(7);
-    ctx.fillText(china?T('至今的路线 · 中国','THE ROUTE SO FAR · CHINA'):T('至今的路线','THE ROUTE SO FAR'),84,112);
     ctx.textAlign='right'; setTracking(3);
     ctx.fillText(yearLabel,W-84,112);
     ctx.textAlign='left'; setTracking(0);
@@ -1364,7 +1360,6 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
     /* 顶部标题 + 统计 */
     ctx.textAlign='left'; ctx.textBaseline='alphabetic';
     ctx.fillStyle=SOFT; ctx.font=`600 20px ${SANS}`; setTracking(7);
-    ctx.fillText(china?T('省份章 · 中国','PROVINCE STAMPS · CHINA'):T('护照章','PASSPORT STAMPS'),64,74);
     ctx.textAlign='right'; setTracking(3);
     ctx.fillText(yearLabel,W-64,74);
     ctx.textAlign='left'; setTracking(0);
@@ -1920,7 +1915,6 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
     /* 标题与统计极简 */
     ctx.fillStyle=INK; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
     ctx.font=`600 20px ${SANS}`; setTracking(6);
-    ctx.fillText(china?T('邮票收藏 · 中国','STAMP COLLECTION · CHINA'):T('邮票收藏','STAMP COLLECTION'),64,82);
     ctx.textAlign='right'; setTracking(3);
     ctx.fillText(yearLabel,W-64,82);
     ctx.textAlign='left'; setTracking(0);
