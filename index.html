@@ -795,9 +795,6 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
   const visitedProvinces=new Set(provinceMap.keys());
   const chinaSelected=selected.filter(t=>CHINA_UNIT_COUNTRIES.includes(t.country));
   const years=[...new Set((china?chinaSelected:selected).map(t=>t.y))].sort((a,b)=>a-b);
-  const yearLabel = activeYear==='all'
-    ? (years.length>1 ? `${years[0]} — ${years[years.length-1]}` : String(years[0]||''))
-    : String(activeYear);
   const visitedIso=new Set(selected.map(t=>t.iso||VISITED_ISO[t.country]).filter(Boolean));
   if(HOME&&HOME.iso) visitedIso.add(HOME.iso);
 
@@ -992,7 +989,6 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
     ctx.textBaseline='alphabetic'; ctx.textAlign='left';
     ctx.fillStyle=SOFT; ctx.font=`500 20px ${SANS}`; setTracking(7);
     ctx.textAlign='right'; setTracking(3);
-    ctx.fillText(yearLabel,W-MX,112);
     ctx.textAlign='left'; setTracking(0);
     ctx.fillStyle=INK; ctx.font=`500 56px ${SERIF}`;
     ctx.fillText(shareTitle,MX-2,176);
@@ -1028,16 +1024,18 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
       if(minimalLines.length<=3) break;
     }
     ctx.fillStyle=INK;
-    minimalLines.forEach((l,i)=>ctx.fillText(l,MX,fy+102+i*42));
+    const minimalLineH=minimalLines.length>1?Math.min(48,96/(minimalLines.length-1)):48;
+    const minimalStartY=fy+104+Math.max(0,3-minimalLines.length)*14;
+    minimalLines.forEach((l,i)=>ctx.fillText(l,MX,minimalStartY+i*minimalLineH));
     setTracking(0);
-    const sy=fy+102+3*42+18;
+    const sy=minimalStartY+(minimalLines.length-1)*minimalLineH+42;
     ctx.strokeStyle='rgba(43,38,32,.3)'; ctx.lineWidth=1;
     ctx.beginPath(); ctx.moveTo(MX,sy); ctx.lineTo(W-MX,sy); ctx.stroke();
     ctx.textAlign='center';
     ctx.fillStyle=INK; ctx.font=`500 22px ${SANS}`; setTracking(2.5);
-    ctx.fillText(statsLine(),W/2,sy+56);
+    ctx.fillText(statsLine(),W/2,sy+54);
     ctx.fillStyle=SOFT; ctx.font=`400 16px ${SANS}`; setTracking(4);
-    ctx.fillText(T('地图数据 — NATURAL EARTH','MAP DATA — NATURAL EARTH'),W/2,sy+98);
+    ctx.fillText(T('地图数据 — NATURAL EARTH','MAP DATA — NATURAL EARTH'),W/2,sy+94);
     setTracking(0); ctx.textAlign='left';
   }
 
@@ -1132,11 +1130,9 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
     }
     setTracking(0);
     ctx.fillStyle=GREEN; ctx.textAlign='left';
-    const listLineH=listFont+14;
-    countryLines.forEach((l,i)=>ctx.fillText(l,fx,sy+404+i*listLineH));
-    ctx.fillStyle='#FFFFFF'; ctx.font=`italic 700 36px ${SANS}`; ctx.textAlign='center';
-    ctx.fillText(`${yearLabel} · ${T('继续出发！','KEEP EXPLORING!')}`,W/2,H-38);
-    ctx.textAlign='left';
+    const listLineH=listFont+18;
+    const listStartY=sy+416+Math.max(0,3-countryLines.length)*20;
+    countryLines.forEach((l,i)=>ctx.fillText(l,fx,listStartY+i*listLineH));
   }
 
   /* ===== 样式 3/4 共用：主要地点、星标 ===== */
@@ -1221,7 +1217,6 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
     ctx.fillStyle=INK; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
     ctx.font=`600 21px ${SANS}`; setTracking(6);
     ctx.textAlign='right'; setTracking(3);
-    ctx.fillText(yearLabel,W-84,112);
     ctx.textAlign='left'; setTracking(0);
     ctx.font=`500 46px ${SERIF}`;
     ctx.fillText(shareTitle,82,172);
@@ -1251,19 +1246,26 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
     ctx.strokeStyle='rgba(28,30,30,.5)'; ctx.lineWidth=1.5;
     ctx.beginPath(); ctx.moveTo(84,fy); ctx.lineTo(W-84,fy); ctx.stroke();
     ctx.textAlign='center';
-    ctx.fillStyle='rgba(28,30,30,.82)'; ctx.font=`500 20px ${SANS}`; setTracking(3);
-    const oceanNames=majors.map(m=>m.label).join('  ·  ');
-    const oceanLines=[]; let oceanLine='';
-    oceanNames.split('  ·  ').forEach(n=>{
-      const cand=oceanLine?oceanLine+'  ·  '+n:n;
-      if(ctx.measureText(cand).width>W-220&&oceanLine){ oceanLines.push(oceanLine); oceanLine=n; }
-      else oceanLine=cand;
-    });
-    if(oceanLine) oceanLines.push(oceanLine);
-    oceanLines.forEach((l,i)=>ctx.fillText(l,W/2,fy+58+i*40));
+    ctx.fillStyle='rgba(28,30,30,.82)';
+    const oceanNames=majors.map(m=>m.label);
+    let oceanFont=20, oceanLines=[];
+    for(;oceanFont>=15;oceanFont-=1){
+      ctx.font=`500 ${oceanFont}px ${SANS}`; setTracking(3);
+      oceanLines=[]; let oceanLine='';
+      oceanNames.forEach(n=>{
+        const cand=oceanLine?oceanLine+'  ·  '+n:n;
+        if(ctx.measureText(cand).width>W-220&&oceanLine){ oceanLines.push(oceanLine); oceanLine=n; }
+        else oceanLine=cand;
+      });
+      if(oceanLine) oceanLines.push(oceanLine);
+      if(oceanLines.length<=3) break;
+    }
+    const oceanLineH=oceanLines.length>1?Math.min(48,96/(oceanLines.length-1)):48;
+    const oceanStartY=fy+62+Math.max(0,3-oceanLines.length)*24;
+    oceanLines.forEach((l,i)=>ctx.fillText(l,W/2,oceanStartY+i*oceanLineH));
     ctx.fillStyle=INK;
     ctx.font=`500 21px ${SANS}`; setTracking(2.5);
-    ctx.fillText(statsLine(),W/2,H-92);
+    ctx.fillText(statsLine(),W/2,oceanStartY+(oceanLines.length-1)*oceanLineH+62);
     setTracking(0); ctx.textAlign='left';
   }
 
@@ -1286,7 +1288,6 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
     ctx.fillStyle=SOFT; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
     ctx.font=`500 20px ${SANS}`; setTracking(7);
     ctx.textAlign='right'; setTracking(3);
-    ctx.fillText(yearLabel,W-84,112);
     ctx.textAlign='left'; setTracking(0);
     ctx.fillStyle=INK; ctx.font=`500 46px ${SERIF}`;
     ctx.fillText(shareTitle,82,172);
@@ -1318,18 +1319,25 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
     ctx.fillStyle=SOFT; ctx.font=`500 18px ${SANS}`; setTracking(5); ctx.textAlign='left';
     ctx.fillText(china?T('省份/地区','PROVINCES & REGIONS'):T('国家/地区','COUNTRIES & REGIONS'),84,fy+52);
     setTracking(0);
-    ctx.fillStyle=BROWN; ctx.font=`500 23px ${SANS}`; setTracking(2);
-    const routeNames=majors.map(m=>m.label).join('  ·  ');
-    const routeLines=[]; let routeLine='';
-    routeNames.split('  ·  ').forEach(n=>{
-      const cand=routeLine?routeLine+'  ·  '+n:n;
-      if(ctx.measureText(cand).width>W-180&&routeLine){ routeLines.push(routeLine); routeLine=n; }
-      else routeLine=cand;
-    });
-    if(routeLine) routeLines.push(routeLine);
-    routeLines.forEach((l,i)=>ctx.fillText(l,84,fy+102+i*42));
+    ctx.fillStyle=BROWN;
+    const routeNames=majors.map(m=>m.label);
+    let routeFont=23, routeLines=[];
+    for(;routeFont>=16;routeFont-=1){
+      ctx.font=`500 ${routeFont}px ${SANS}`; setTracking(2);
+      routeLines=[]; let routeLine='';
+      routeNames.forEach(n=>{
+        const cand=routeLine?routeLine+'  ·  '+n:n;
+        if(ctx.measureText(cand).width>W-180&&routeLine){ routeLines.push(routeLine); routeLine=n; }
+        else routeLine=cand;
+      });
+      if(routeLine) routeLines.push(routeLine);
+      if(routeLines.length<=3) break;
+    }
+    const routeLineH=routeLines.length>1?Math.min(54,108/(routeLines.length-1)):54;
+    const routeStartY=fy+104+Math.max(0,3-routeLines.length)*14;
+    routeLines.forEach((l,i)=>ctx.fillText(l,84,routeStartY+i*routeLineH));
     setTracking(0);
-    const sy=fy+102+routeLines.length*42+18;
+    const sy=routeStartY+(routeLines.length-1)*routeLineH+44;
     ctx.strokeStyle='rgba(107,58,38,.35)'; ctx.lineWidth=1;
     ctx.beginPath(); ctx.moveTo(84,sy); ctx.lineTo(W-84,sy); ctx.stroke();
     ctx.fillStyle=BROWN; ctx.textAlign='right';
@@ -1361,7 +1369,6 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
     ctx.textAlign='left'; ctx.textBaseline='alphabetic';
     ctx.fillStyle=SOFT; ctx.font=`600 20px ${SANS}`; setTracking(7);
     ctx.textAlign='right'; setTracking(3);
-    ctx.fillText(yearLabel,W-64,74);
     ctx.textAlign='left'; setTracking(0);
     ctx.fillStyle=INK; ctx.font=`500 50px ${SERIF}`;
     ctx.fillText(shareTitle,62,136);
@@ -1916,7 +1923,6 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
     ctx.fillStyle=INK; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
     ctx.font=`600 20px ${SANS}`; setTracking(6);
     ctx.textAlign='right'; setTracking(3);
-    ctx.fillText(yearLabel,W-64,82);
     ctx.textAlign='left'; setTracking(0);
     ctx.font=`500 46px ${SERIF}`;
     ctx.fillText(shareTitle,62,140);
@@ -1930,11 +1936,14 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
       else stampLine=cand;
     });
     if(stampLine) stampLines.push(stampLine);
-    stampLines.forEach((l,i)=>ctx.fillText(l,W/2,H-168+i*38));
+    const stampLineH=stampLines.length>1?Math.min(42,126/(stampLines.length-1)):42;
+    const stampStatsY=H-56;
+    const stampStartY=stampStatsY-58-(stampLines.length-1)*stampLineH;
+    stampLines.forEach((l,i)=>ctx.fillText(l,W/2,stampStartY+i*stampLineH));
     ctx.textAlign='left';
     ctx.font=`500 20px ${SANS}`; setTracking(2.5);
     ctx.fillStyle='rgba(42,46,43,.8)';
-    ctx.fillText(statsLine(),64,H-64);
+    ctx.fillText(statsLine(),64,stampStatsY);
     setTracking(0); ctx.textAlign='left';
   }
 
