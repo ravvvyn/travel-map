@@ -731,7 +731,7 @@ function shareRoundRect(ctx,x,y,w,h,r){
   ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
   ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
 }
-async function exportShareImage(returnDataUrl,style,scope,lang){
+async function exportShareImage(returnDataUrl,style,scope,lang,scale){
   scope=scope==='china'?'china':'world';
   const china=scope==='china';
   lang=lang==='en'?'en':'zh';
@@ -815,8 +815,10 @@ async function exportShareImage(returnDataUrl,style,scope,lang){
     await document.fonts.ready;
   }catch(e){}
   const W=1080,H=1440;
-  const canvas=document.createElement('canvas'); canvas.width=W; canvas.height=H;
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.round(W*(scale||1)); canvas.height=Math.round(H*(scale||1));
   const ctx=canvas.getContext('2d');
+  if(scale&&scale!==1) ctx.scale(scale,scale);
   const TERRA='#BC7557';
   const SANS='Inter,"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif';
   const SERIF='Fraunces,Georgia,"Noto Serif CJK SC",serif';
@@ -1963,6 +1965,8 @@ async function exportShareImage(returnDataUrl,style,scope,lang){
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),4000);
 }
+/* 样式预览缩略图缓存：用用户自己的数据实时渲染，随语言/范围/年份更新 */
+const sharePreviewCache=new Map();
 /* 样式选择菜单：三级选择 语言（中文/English）→ 范围（国际版/中国版）→ 样式，默认中文+国际 */
 function openShareStyleMenu(){
   const old=document.getElementById('share-style-menu');
@@ -1972,7 +1976,7 @@ function openShareStyleMenu(){
   overlay.id='share-style-menu';
   overlay.style.cssText='position:fixed;inset:0;background:rgba(20,18,15,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;';
   const card=document.createElement('div');
-  card.style.cssText='background:#fff;border-radius:18px;padding:22px;width:100%;max-width:360px;max-height:90vh;overflow-y:auto;box-shadow:0 18px 50px rgba(0,0,0,.25);font-family:Inter,"PingFang SC","Microsoft YaHei",sans-serif;';
+  card.style.cssText='background:#fff;border-radius:18px;padding:22px;width:100%;max-width:540px;max-height:90vh;overflow-y:auto;box-shadow:0 18px 50px rgba(0,0,0,.25);font-family:Inter,"PingFang SC","Microsoft YaHei",sans-serif;';
   overlay.appendChild(card);
   overlay.addEventListener('click',e=>{ if(e.target===overlay) overlay.remove(); });
   document.body.appendChild(overlay);
@@ -2019,12 +2023,17 @@ function openShareStyleMenu(){
     ],scope,v=>{scope=v;},'scope');
     /* 第三级：样式 */
     head(zh?'3 · 样式':'3 · STYLE');
+    const grid=document.createElement('div');
+    grid.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:12px;';
+    card.appendChild(grid);
+    const previewImgs=[];
     SHARE_STYLES.forEach(s=>{
       const btn=document.createElement('button');
       btn.type='button';
       btn.dataset.style=s.id; btn.dataset.scope=scope; btn.dataset.lang=lang;
-      btn.style.cssText='display:block;width:100%;text-align:left;padding:13px 16px;margin-bottom:10px;border:1px solid #E4DED2;border-radius:12px;background:#FBF8F1;cursor:pointer;font-family:inherit;';
-      btn.innerHTML=`<span style="font-size:15px;font-weight:600;color:#23201C;">${zh?s.name:s.nameEn}</span><br><span style="font-size:12.5px;color:#8A8378;">${zh?s.desc:s.descEn}</span>`;
+      btn.style.cssText='display:block;width:100%;text-align:left;padding:10px;border:1px solid #E4DED2;border-radius:12px;background:#FBF8F1;cursor:pointer;font-family:inherit;box-sizing:border-box;';
+      btn.innerHTML=`<span style="display:block;position:relative;width:100%;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:#EFE9DC;margin-bottom:9px;"><span data-preview-ph style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#A79C88;">${zh?'预览生成中…':'Loading preview…'}</span><img data-preview alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;"></span><span style="font-size:14.5px;font-weight:600;color:#23201C;">${zh?s.name:s.nameEn}</span><br><span style="font-size:12px;color:#8A8378;line-height:1.45;">${zh?s.desc:s.descEn}</span>`;
+      previewImgs.push([s.id,btn.querySelector('[data-preview]'),btn.querySelector('[data-preview-ph]')]);
       btn.onmouseenter=()=>{btn.style.borderColor='#BC7557';};
       btn.onmouseleave=()=>{btn.style.borderColor='#E4DED2';};
       btn.onclick=async()=>{
@@ -2037,11 +2046,25 @@ function openShareStyleMenu(){
         catch(e){ alert(pickLang==='zh'?'分享图生成失败，请再试一次。':'Failed to generate the image. Please try again.'); }
         finally{ if(shareBtn){ shareBtn.disabled=false; shareBtn.textContent=oldText; } }
       };
-      card.appendChild(btn);
+      grid.appendChild(btn);
     });
+    /* 依次实时渲染 6 张预览（用户自己的数据，270×360），结果缓存；切换语言/范围自动换图 */
+    (async()=>{
+      for(const [styleId,img,ph] of previewImgs){
+        const key=[lang,scope,activeYear,styleId].join('|');
+        try{
+          let url=sharePreviewCache.get(key);
+          if(!url){
+            url=await exportShareImage(true,styleId,scope,lang,0.25);
+            sharePreviewCache.set(key,url);
+          }
+          if(img.isConnected){ img.src=url; img.style.display='block'; if(ph) ph.remove(); }
+        }catch(e){ if(ph&&ph.isConnected) ph.textContent=zh?'预览不可用':'Preview unavailable'; }
+      }
+    })();
     const cancel=document.createElement('button');
     cancel.type='button'; cancel.textContent=zh?'取消':'Cancel';
-    cancel.style.cssText='display:block;width:100%;padding:11px;border:none;border-radius:12px;background:transparent;color:#8A8378;font-size:14px;cursor:pointer;font-family:inherit;';
+    cancel.style.cssText='display:block;width:100%;padding:11px;margin-top:8px;border:none;border-radius:12px;background:transparent;color:#8A8378;font-size:14px;cursor:pointer;font-family:inherit;';
     cancel.onclick=()=>overlay.remove();
     card.appendChild(cancel);
   }
