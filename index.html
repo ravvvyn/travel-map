@@ -737,13 +737,8 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
   lang=lang==='en'?'en':'zh';
   const zh=lang==='zh';
   const T=(zhText,enText)=>zh?zhText:enText;
-  /* 标题双语：英文版用用户标题原文；中文版把 Travel Log 句式译为「旅行地图」，自定义标题保留原文 */
-  const shareTitle=(()=>{
-    const raw=String(MAP_TITLE||'Travel Log');
-    if(!zh) return raw;
-    if(/^My Travel Log$/i.test(raw)) return '我的旅行地图';
-    return raw.replace(/'s Travel Log$/i,' 的旅行地图').replace(/Travel Log$/i,'旅行地图');
-  })();
+  /* 标题统一用 Travel Log，不随语言翻译 */
+  const shareTitle=String(MAP_TITLE||'Travel Log');
   const PROVINCE_EN={'北京':'BEIJING','天津':'TIANJIN','河北':'HEBEI','山西':'SHANXI','内蒙古':'INNER MONGOLIA','辽宁':'LIAONING','吉林':'JILIN','黑龙江':'HEILONGJIANG','上海':'SHANGHAI','江苏':'JIANGSU','浙江':'ZHEJIANG','安徽':'ANHUI','福建':'FUJIAN','江西':'JIANGXI','山东':'SHANDONG','河南':'HENAN','湖北':'HUBEI','湖南':'HUNAN','广东':'GUANGDONG','广西':'GUANGXI','海南':'HAINAN','重庆':'CHONGQING','四川':'SICHUAN','贵州':'GUIZHOU','云南':'YUNNAN','西藏':'TIBET','陕西':'SHAANXI','甘肃':'GANSU','青海':'QINGHAI','宁夏':'NINGXIA','新疆':'XINJIANG','香港':'HONG KONG','澳门':'MACAU','台湾':'TAIWAN'};
   style=style||'minimal';
   if(china&&!CHINA_STYLE_IDS.includes(style)) style='minimal';
@@ -814,11 +809,12 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
     ]);
     await document.fonts.ready;
   }catch(e){}
-  const W=1080,H=1440;
+  const W=1080,H=1440; /* 逻辑尺寸；正式导出默认 2 倍渲染为 2160×2880，字体/线条按比例缩放不糊；预览传 0.25 */
+  scale=scale||2;
   const canvas=document.createElement('canvas');
-  canvas.width=Math.round(W*(scale||1)); canvas.height=Math.round(H*(scale||1));
+  canvas.width=Math.round(W*scale); canvas.height=Math.round(H*scale);
   const ctx=canvas.getContext('2d');
-  if(scale&&scale!==1) ctx.scale(scale,scale);
+  if(scale!==1) ctx.scale(scale,scale);
   const TERRA='#BC7557';
   const SANS='Inter,"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif';
   const SERIF='Fraunces,Georgia,"Noto Serif CJK SC",serif';
@@ -995,7 +991,7 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
     /* 标题区 */
     ctx.textBaseline='alphabetic'; ctx.textAlign='left';
     ctx.fillStyle=SOFT; ctx.font=`500 20px ${SANS}`; setTracking(7);
-    ctx.fillText(china?T("我去过的地方 · 中国","PLACES I'VE BEEN · CHINA"):T("我去过的地方","PLACES I'VE BEEN"),MX,112);
+    ctx.fillText(china?'TRAVEL LOG · CHINA':'TRAVEL LOG',MX,112);
     ctx.textAlign='right'; setTracking(3);
     ctx.fillText(yearLabel,W-MX,112);
     ctx.textAlign='left'; setTracking(0);
@@ -1089,7 +1085,7 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
     ctx.fillStyle='#FFFFFF';
     ctx.fillText(posterSlogan,fx+8,sy+38);
     ctx.fillStyle=BLACK; ctx.font=`500 19px ${SANS}`; setTracking(3); ctx.textAlign='right';
-    ctx.fillText(china?T('旅行地图 · 中国','TRAVEL LOG · CHINA'):T('旅行地图','TRAVEL LOG'),fx+fw,sy+36);
+    ctx.fillText(china?'TRAVEL LOG · CHINA':'TRAVEL LOG',fx+fw,sy+36);
     setTracking(0); ctx.textAlign='left';
     ctx.fillStyle='#FFFFFF';
     ctx.font=`800 96px Poppins,${SANS}`;
@@ -1226,7 +1222,7 @@ async function exportShareImage(returnDataUrl,style,scope,lang,scale){
     /* 标题区 */
     ctx.fillStyle=INK; ctx.textAlign='left'; ctx.textBaseline='alphabetic';
     ctx.font=`600 21px ${SANS}`; setTracking(6);
-    ctx.fillText(china?T("我去过的地方 · 中国","PLACES I'VE BEEN · CHINA"):T("我去过的地方","PLACES I'VE BEEN"),84,112);
+    ctx.fillText(china?'TRAVEL LOG · CHINA':'TRAVEL LOG',84,112);
     ctx.textAlign='right'; setTracking(3);
     ctx.fillText(yearLabel,W-84,112);
     ctx.textAlign='left'; setTracking(0);
@@ -1971,7 +1967,7 @@ const sharePreviewCache=new Map();
 function openShareStyleMenu(){
   const old=document.getElementById('share-style-menu');
   if(old) old.remove();
-  let lang='zh', scope='world';
+  let lang='zh', scope='world', selectedStyle='minimal';
   const overlay=document.createElement('div');
   overlay.id='share-style-menu';
   overlay.style.cssText='position:fixed;inset:0;background:rgba(20,18,15,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box;';
@@ -1988,7 +1984,7 @@ function openShareStyleMenu(){
     title.style.cssText='font-size:16px;font-weight:700;color:#23201C;margin-bottom:4px;';
     card.appendChild(title);
     const sub=document.createElement('div');
-    sub.textContent=zh?'1080 × 1440 PNG，跟随当前年份筛选':'1080 × 1440 PNG, follows the current year filter';
+    sub.textContent=zh?'2160 × 2880 PNG，跟随当前年份筛选，选好样式后点「生成」':'2160 × 2880 PNG, follows the current year filter. Pick a style, then tap Generate.';
     sub.style.cssText='font-size:12.5px;color:#8A8378;margin-bottom:6px;';
     card.appendChild(sub);
     const head=(text)=>{
@@ -2031,20 +2027,27 @@ function openShareStyleMenu(){
       const btn=document.createElement('button');
       btn.type='button';
       btn.dataset.style=s.id; btn.dataset.scope=scope; btn.dataset.lang=lang;
-      btn.style.cssText='display:block;width:100%;text-align:left;padding:10px;border:1px solid #E4DED2;border-radius:12px;background:#FBF8F1;cursor:pointer;font-family:inherit;box-sizing:border-box;';
+      const isSelected=s.id===selectedStyle;
+      btn.dataset.selected=isSelected?'true':'false';
+      btn.setAttribute('aria-pressed',isSelected?'true':'false');
+      btn.style.cssText='display:block;width:100%;text-align:left;padding:10px;border-radius:12px;cursor:pointer;font-family:inherit;box-sizing:border-box;'
+        +(isSelected?'border:2px solid #BC7557;background:#FBF0E8;box-shadow:0 0 0 2px rgba(188,117,87,.18);'
+                    :'border:2px solid #E4DED2;background:#FBF8F1;');
       btn.innerHTML=`<span style="display:block;position:relative;width:100%;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:#EFE9DC;margin-bottom:9px;"><span data-preview-ph style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#A79C88;">${zh?'预览生成中…':'Loading preview…'}</span><img data-preview alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none;"></span><span style="font-size:14.5px;font-weight:600;color:#23201C;">${zh?s.name:s.nameEn}</span><br><span style="font-size:12px;color:#8A8378;line-height:1.45;">${zh?s.desc:s.descEn}</span>`;
       previewImgs.push([s.id,btn.querySelector('[data-preview]'),btn.querySelector('[data-preview-ph]')]);
-      btn.onmouseenter=()=>{btn.style.borderColor='#BC7557';};
-      btn.onmouseleave=()=>{btn.style.borderColor='#E4DED2';};
-      btn.onclick=async()=>{
-        const pickLang=lang, pickScope=scope;
-        overlay.remove();
-        const shareBtn=document.getElementById('share-btn');
-        const oldText=shareBtn?shareBtn.textContent:'';
-        if(shareBtn){ shareBtn.disabled=true; shareBtn.textContent=pickLang==='zh'?'生成中…':'Generating…'; }
-        try{ await exportShareImage(false,s.id,pickScope,pickLang); }
-        catch(e){ alert(pickLang==='zh'?'分享图生成失败，请再试一次。':'Failed to generate the image. Please try again.'); }
-        finally{ if(shareBtn){ shareBtn.disabled=false; shareBtn.textContent=oldText; } }
+      btn.onmouseenter=()=>{ if(btn.dataset.selected!=='true') btn.style.borderColor='#BC7557'; };
+      btn.onmouseleave=()=>{ if(btn.dataset.selected!=='true') btn.style.borderColor='#E4DED2'; };
+      /* 点样式只选中高亮，不下载；最后点「生成」才导出 */
+      btn.onclick=()=>{
+        selectedStyle=s.id;
+        [...grid.children].forEach(b=>{
+          const active=b.dataset.style===selectedStyle;
+          b.dataset.selected=active?'true':'false';
+          b.setAttribute('aria-pressed',active?'true':'false');
+          b.style.borderColor=active?'#BC7557':'#E4DED2';
+          b.style.background=active?'#FBF0E8':'#FBF8F1';
+          b.style.boxShadow=active?'0 0 0 2px rgba(188,117,87,.18)':'none';
+        });
       };
       grid.appendChild(btn);
     });
@@ -2062,6 +2065,21 @@ function openShareStyleMenu(){
         }catch(e){ if(ph&&ph.isConnected) ph.textContent=zh?'预览不可用':'Preview unavailable'; }
       }
     })();
+    const generate=document.createElement('button');
+    generate.type='button'; generate.dataset.action='generate';
+    generate.textContent=zh?'生成':'Generate';
+    generate.style.cssText='display:block;width:100%;padding:14px;margin-top:18px;border:none;border-radius:12px;background:#BC7557;color:#fff;font-size:16px;font-weight:700;cursor:pointer;font-family:inherit;position:sticky;bottom:0;z-index:2;box-shadow:0 -8px 18px rgba(255,255,255,.9),0 8px 20px rgba(188,117,87,.35);';
+    generate.onclick=async()=>{
+      const pickLang=lang, pickScope=scope, pickStyle=selectedStyle;
+      overlay.remove();
+      const shareBtn=document.getElementById('share-btn');
+      const oldText=shareBtn?shareBtn.textContent:'';
+      if(shareBtn){ shareBtn.disabled=true; shareBtn.textContent=pickLang==='zh'?'生成中…':'Generating…'; }
+      try{ await exportShareImage(false,pickStyle,pickScope,pickLang); }
+      catch(e){ alert(pickLang==='zh'?'分享图生成失败，请再试一次。':'Failed to generate the image. Please try again.'); }
+      finally{ if(shareBtn){ shareBtn.disabled=false; shareBtn.textContent=oldText; } }
+    };
+    card.appendChild(generate);
     const cancel=document.createElement('button');
     cancel.type='button'; cancel.textContent=zh?'取消':'Cancel';
     cancel.style.cssText='display:block;width:100%;padding:11px;margin-top:8px;border:none;border-radius:12px;background:transparent;color:#8A8378;font-size:14px;cursor:pointer;font-family:inherit;';
