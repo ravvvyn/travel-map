@@ -448,7 +448,7 @@ function renderStats(){
   if(sub) sub.textContent=YEARS.length?`${YEARS[0]} — ${YEARS[YEARS.length-1]}`:'';
 }
 renderStats();
-document.getElementById('legend').innerHTML = Object.entries(GROUP_LABEL).map(([g,label])=>
+document.getElementById('legend').innerHTML = Object.entries(GROUP_LABEL).filter(([g])=>g!=='world').map(([g,label])=>
   `<span class="legend-item"><span class="legend-pin" style="background:var(--${g})"></span>${label}</span>`
 ).join('');
 
